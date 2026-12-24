@@ -5,14 +5,16 @@ import { RoyalEnvelopeCover } from './components/RoyalEnvelopeCover';
 import { RoyalHero } from './components/RoyalHero';
 import { RoyalFamilies } from './components/RoyalFamilies';
 import { RoyalCountdownAndCeremonies } from './components/RoyalCountdownAndCeremonies';
-import { RoyalGalleryAndFilm } from './components/RoyalGalleryAndFilm';
 import { RoyalVenueFooter } from './components/RoyalVenueFooter';
 import { AudioController } from './components/AudioController';
+import { soundEngine } from './utils/soundEngine';
 
 export function App() {
   const [opened, setOpened] = useState(false);
 
   const handleOpen = () => {
+    soundEngine.playEnvelopeOpenSound();
+    soundEngine.startMusic();
     setOpened(true);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -40,10 +42,6 @@ export function App() {
             <RoyalHero data={defaultWeddingData} />
             <RoyalFamilies data={defaultWeddingData} />
             <RoyalCountdownAndCeremonies data={defaultWeddingData} />
-            <RoyalGalleryAndFilm
-              photos={defaultWeddingData.gallery}
-              video={defaultWeddingData.video}
-            />
             <RoyalVenueFooter data={defaultWeddingData} onReplayCover={handleReplay} />
           </motion.main>
         )}
