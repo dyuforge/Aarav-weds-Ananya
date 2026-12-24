@@ -12,7 +12,7 @@ const CEREMONY_IMAGES: Record<CeremonyEvent['iconType'], string> = {
   haldi: 'https://images.unsplash.com/photo-1610173827002-62c0f1f05d04?auto=format&fit=crop&w=1000&q=85',
   mehendi: 'https://images.unsplash.com/photo-1595981267035-7b04ca84a82d?auto=format&fit=crop&w=1000&q=85',
   sangeet: 'https://live.staticflickr.com/2459/4014203159_12251ed86a_b.jpg',
-  muhurtham: 'https://images.unsplash.com/photo-1545232972-907690f5f72e?auto=format&fit=crop&w=1000&q=85',
+  muhurtham: 'https://live.staticflickr.com/3819/10543099966_2565655cf7_b.jpg',
   reception: 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1000&q=85',
 };
 

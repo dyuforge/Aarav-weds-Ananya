@@ -53,11 +53,11 @@ class IndianWeddingSoundEngine {
       const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       this.ctx = new AudioCtx();
       this.masterGain = this.ctx.createGain();
-      this.masterGain.gain.value = this.isMuted ? 0 : 0.28;
+      this.masterGain.gain.value = this.isMuted ? 0 : 0.65;
       this.masterGain.connect(this.ctx.destination);
     }
     if (this.ctx.state === 'suspended') {
-      this.ctx.resume();
+      void this.ctx.resume();
     }
   }
 
@@ -173,7 +173,7 @@ class IndianWeddingSoundEngine {
 
       osc.type = 'sine';
       osc.frequency.value = freq;
-      gain.gain.value = i === 0 ? 0.05 : 0.03;
+      gain.gain.value = i === 0 ? 0.1 : 0.06;
 
       osc.connect(gain);
       gain.connect(this.masterGain);
@@ -197,42 +197,46 @@ class IndianWeddingSoundEngine {
   public startMusic() {
     try {
       this.initContext();
-      if (this.isPlaying) return;
+      if (!this.ctx || !this.masterGain) return;
 
-      this.isPlaying = true;
-      this.startTanpuraDrone();
+      const beginPlayback = () => {
+        if (!this.ctx || this.isPlaying) return;
+        this.isPlaying = true;
+        this.startTanpuraDrone();
 
-      // Play initial welcoming chord
-      if (this.ctx) {
         const now = this.ctx.currentTime;
-        this.playSantoorNote(293.66, now, 2.5, 0.14);
-        this.playSantoorNote(440.0, now + 0.2, 2.5, 0.12);
+        this.playSantoorNote(293.66, now, 2.5, 0.28);
+        this.playSantoorNote(440.0, now + 0.18, 2.5, 0.24);
+
+        this.melodyInterval = window.setInterval(() => {
+          if (!this.ctx || !this.isPlaying || this.isMuted) return;
+
+          const currentPhrase = this.phrases[this.phraseIndex % this.phrases.length];
+          const noteIdx = currentPhrase[this.noteInPhraseIndex % currentPhrase.length];
+          const freq = this.raagYamanNotes[noteIdx];
+
+          const t = this.ctx.currentTime;
+          this.playSantoorNote(freq, t, 2.1, 0.26);
+
+          if (this.noteInPhraseIndex % 3 === 0 && noteIdx + 2 < this.raagYamanNotes.length) {
+            this.playSantoorNote(this.raagYamanNotes[noteIdx + 2], t + 0.35, 1.6, 0.14);
+          }
+
+          this.noteInPhraseIndex++;
+          if (this.noteInPhraseIndex >= currentPhrase.length) {
+            this.noteInPhraseIndex = 0;
+            this.phraseIndex++;
+          }
+        }, 900);
+
+        this.notify();
+      };
+
+      if (this.ctx.state === 'suspended') {
+        void this.ctx.resume().then(beginPlayback);
+      } else {
+        beginPlayback();
       }
-
-      // Schedule gentle Raag Yaman Santoor notes
-      this.melodyInterval = window.setInterval(() => {
-        if (!this.ctx || !this.isPlaying || this.isMuted) return;
-
-        const currentPhrase = this.phrases[this.phraseIndex % this.phrases.length];
-        const noteIdx = currentPhrase[this.noteInPhraseIndex % currentPhrase.length];
-        const freq = this.raagYamanNotes[noteIdx];
-
-        const now = this.ctx.currentTime;
-        this.playSantoorNote(freq, now, 2.1, 0.12);
-
-        // Occasional delicate grace note (Meend/Kan swar)
-        if (this.noteInPhraseIndex % 3 === 0 && noteIdx + 2 < this.raagYamanNotes.length) {
-          this.playSantoorNote(this.raagYamanNotes[noteIdx + 2], now + 0.35, 1.6, 0.06);
-        }
-
-        this.noteInPhraseIndex++;
-        if (this.noteInPhraseIndex >= currentPhrase.length) {
-          this.noteInPhraseIndex = 0;
-          this.phraseIndex++;
-        }
-      }, 950);
-
-      this.notify();
     } catch {
       // Ignore if blocked
     }
@@ -259,7 +263,7 @@ class IndianWeddingSoundEngine {
   public toggleMute() {
     this.isMuted = !this.isMuted;
     if (this.masterGain && this.ctx) {
-      this.masterGain.gain.setValueAtTime(this.isMuted ? 0 : 0.28, this.ctx.currentTime);
+      this.masterGain.gain.setValueAtTime(this.isMuted ? 0 : 0.65, this.ctx.currentTime);
     }
     this.notify();
   }
