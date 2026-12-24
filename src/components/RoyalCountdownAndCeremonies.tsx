@@ -8,12 +8,12 @@ interface RoyalCountdownAndCeremoniesProps {
   data: WeddingData;
 }
 
-const CEREMONY_BACKGROUNDS: Record<CeremonyEvent['iconType'], string> = {
-  haldi: 'https://live.staticflickr.com/2024/1802242483_410d5d18a3_b.jpg',
-  mehendi: 'https://images.unsplash.com/photo-1595981267035-7b04ca84a82d?auto=format&fit=crop&w=1200&q=85',
+const CEREMONY_IMAGES: Record<CeremonyEvent['iconType'], string> = {
+  haldi: 'https://images.unsplash.com/photo-1610173827002-62c0f1f05d04?auto=format&fit=crop&w=1000&q=85',
+  mehendi: 'https://images.unsplash.com/photo-1595981267035-7b04ca84a82d?auto=format&fit=crop&w=1000&q=85',
   sangeet: 'https://live.staticflickr.com/2459/4014203159_12251ed86a_b.jpg',
-  muhurtham: 'https://live.staticflickr.com/3819/10543099966_2565655cf7_b.jpg',
-  reception: 'https://live.staticflickr.com/3049/2976294184_c08bec291a_b.jpg',
+  muhurtham: 'https://images.unsplash.com/photo-1545232972-907690f5f72e?auto=format&fit=crop&w=1000&q=85',
+  reception: 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1000&q=85',
 };
 
 export function RoyalCountdownAndCeremonies({ data }: RoyalCountdownAndCeremoniesProps) {
@@ -76,16 +76,10 @@ export function RoyalCountdownAndCeremonies({ data }: RoyalCountdownAndCeremonie
         </div>
       </section>
 
-      {/* Ceremonies Schedule with Atmospheric Background Images & Google Maps Navigation */}
-      <section className="relative bg-[#2B040C] text-[#FBF4E4] py-16 px-4 overflow-hidden">
-        <div
-          className="absolute inset-0 bg-cover bg-center opacity-20"
-          style={{ backgroundImage: 'url(https://live.staticflickr.com/4857/30903116097_9040e62cc6_b.jpg)' }}
-        />
-        <div className="absolute inset-0 bg-gradient-to-b from-[#3A0610]/90 via-[#2B040C]/85 to-[#3A0610]/95" />
-
-        <div className="relative z-10 max-w-4xl mx-auto">
-          <div className="text-center mb-10">
+      {/* Ceremonies Schedule — Clean 2-Card-Per-Row Layout with Separate Top Image Banner */}
+      <section className="bg-[#32050E] text-[#FBF4E4] py-16 px-4">
+        <div className="max-w-5xl mx-auto">
+          <div className="text-center mb-12">
             <p className="text-xs uppercase tracking-[0.25em] text-[#F3D58D] font-semibold">
               Wedding Events
             </p>
@@ -97,7 +91,7 @@ export function RoyalCountdownAndCeremonies({ data }: RoyalCountdownAndCeremonie
             </div>
           </div>
 
-          <div className="space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {data.ceremonies.map((ev, idx) => (
               <motion.div
                 key={ev.id}
@@ -105,55 +99,60 @@ export function RoyalCountdownAndCeremonies({ data }: RoyalCountdownAndCeremonie
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ delay: idx * 0.06 }}
-                className="relative overflow-hidden rounded-2xl border border-[#D4AF62]/55 shadow-2xl"
+                className={`flex flex-col overflow-hidden rounded-2xl border border-[#D4AF62]/55 bg-[#FFFDF8] text-[#3B0812] shadow-xl ${
+                  idx === data.ceremonies.length - 1 ? 'md:col-span-2 md:max-w-xl md:mx-auto w-full' : ''
+                }`}
               >
-                {/* Ceremony Background Image */}
-                <div
-                  className="absolute inset-0 bg-cover bg-center transition-transform duration-700 hover:scale-105"
-                  style={{ backgroundImage: `url(${CEREMONY_BACKGROUNDS[ev.iconType]})` }}
-                />
-                <div className="absolute inset-0 bg-gradient-to-r from-[#2A040B]/92 via-[#3A0610]/86 to-[#2A040B]/80" />
+                {/* Clean Unobstructed Image Header */}
+                <div className="relative h-44 sm:h-48 w-full overflow-hidden">
+                  <img
+                    src={CEREMONY_IMAGES[ev.iconType]}
+                    alt={ev.name}
+                    loading="lazy"
+                    className="w-full h-full object-cover"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#2A040B]/70 via-transparent to-transparent" />
+                  <span className="absolute bottom-3 left-4 inline-flex items-center gap-1.5 rounded-full bg-[#3A0610]/90 border border-[#D4AF62]/60 text-[#F3D58D] px-3 py-1 text-xs font-medium">
+                    <Clock className="w-3.5 h-3.5" />
+                    {ev.time}
+                  </span>
+                </div>
 
-                <div className="relative z-10 p-6 sm:p-8">
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
-                    <div>
-                      <h3 className="font-display text-lg sm:text-xl text-[#F3D58D]">
-                        {ev.name}
-                      </h3>
-                      <p className="text-xs text-[#FBF4E4]/80 mt-0.5">{ev.hindiTitle}</p>
+                {/* Clean Solid Ivory Content Body */}
+                <div className="flex-1 flex flex-col justify-between p-6">
+                  <div>
+                    <h3 className="font-display text-lg sm:text-xl text-[#3B0812]">
+                      {ev.name}
+                    </h3>
+                    <p className="text-xs text-[#8E1D31] mt-0.5">{ev.hindiTitle}</p>
+
+                    <div className="mt-3 space-y-1 text-xs text-[#6E0D1D]">
+                      <p className="flex items-center gap-1.5">
+                        <Calendar className="w-3.5 h-3.5 text-[#B68932] shrink-0" />
+                        <span>{ev.date}</span>
+                      </p>
+                      <p className="flex items-center gap-1.5">
+                        <MapPin className="w-3.5 h-3.5 text-[#B68932] shrink-0" />
+                        <span>{ev.venueArea}</span>
+                      </p>
                     </div>
-                    <span className="inline-flex items-center gap-1.5 self-start rounded-full border border-[#D4AF62]/60 bg-[#2A040B]/85 text-[#F3D58D] px-3.5 py-1 text-xs font-medium">
-                      <Clock className="w-3.5 h-3.5" />
-                      {ev.time}
-                    </span>
+
+                    <p className="font-serif-royal text-base text-[#4A1C24] leading-relaxed mt-3">
+                      {ev.description}
+                    </p>
                   </div>
 
-                  <div className="flex flex-wrap gap-x-5 gap-y-1.5 text-xs text-[#F3D58D]/90 mb-3">
-                    <span className="inline-flex items-center gap-1.5">
-                      <Calendar className="w-3.5 h-3.5 text-[#D4AF62]" />
-                      {ev.date}
-                    </span>
-                    <span className="inline-flex items-center gap-1.5">
-                      <MapPin className="w-3.5 h-3.5 text-[#D4AF62]" />
-                      {ev.venueArea}
-                    </span>
-                  </div>
-
-                  <p className="font-serif-royal text-base text-[#FBF4E4]/92 leading-relaxed">
-                    {ev.description}
-                  </p>
-
-                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#D4AF62]/25">
-                    <p className="inline-flex items-center gap-1.5 text-xs text-[#F3D58D] font-medium">
-                      <Sparkles className="w-3.5 h-3.5 text-[#D4AF62]" />
-                      Attire: {ev.dressCode}
+                  <div className="mt-4 pt-3 border-t border-[#D4AF62]/30 flex flex-wrap items-center justify-between gap-3">
+                    <p className="inline-flex items-center gap-1.5 text-xs text-[#8E1D31] font-medium">
+                      <Sparkles className="w-3.5 h-3.5 text-[#B68932] shrink-0" />
+                      <span>Attire: {ev.dressCode}</span>
                     </p>
 
                     <a
                       href={data.venue.googleMapsUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-full bg-[#D4AF62] px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#2A040B] hover:bg-[#F3D58D] transition"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-[#3A0610] px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#F3D58D] hover:bg-[#5C0B1B] transition"
                     >
                       <MapPin className="w-3.5 h-3.5" />
                       Navigate

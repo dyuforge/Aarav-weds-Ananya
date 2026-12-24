@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { Calendar, ChevronDown, MapPin } from 'lucide-react';
+import { Calendar, ExternalLink, MapPin } from 'lucide-react';
 import { WeddingData } from '../data/weddingData';
 import { GaneshaCrest, RoyalFloralBorder, RoyalMandalaDivider } from './RoyalOrnaments';
 
@@ -18,7 +18,7 @@ export function RoyalHero({ data }: RoyalHeroProps) {
         initial={{ opacity: 0, y: 18 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.7 }}
-        className="relative z-10 max-w-3xl mx-auto mt-6 rounded-3xl border border-[#D4AF62]/50 bg-[#4A0815]/70 px-6 py-10 sm:px-12 sm:py-14 text-center shadow-2xl"
+        className="relative z-10 max-w-3xl mx-auto mt-6 rounded-3xl border border-[#D4AF62]/50 bg-[#4A0815]/75 px-6 py-10 sm:px-12 sm:py-14 text-center shadow-2xl"
       >
         <div className="flex justify-center mb-3">
           <GaneshaCrest className="w-14 h-14" />
@@ -50,19 +50,20 @@ export function RoyalHero({ data }: RoyalHeroProps) {
         </p>
 
         <div className="flex flex-wrap items-center justify-center gap-3 text-xs sm:text-sm">
-          <span className="inline-flex items-center gap-2 rounded-full border border-[#D4AF62]/45 bg-[#3A0610]/80 px-4 py-2">
+          <span className="inline-flex items-center gap-2 rounded-full border border-[#D4AF62]/45 bg-[#3A0610]/85 px-4 py-2">
             <Calendar className="w-4 h-4 text-[#D4AF62]" />
             {data.weddingDate.displayDate} · {data.muhurtham.timeWindow}
           </span>
-          <span className="inline-flex items-center gap-2 rounded-full border border-[#D4AF62]/45 bg-[#3A0610]/80 px-4 py-2">
-            <MapPin className="w-4 h-4 text-[#D4AF62]" />
-            {data.venue.name}, Bengaluru
-          </span>
-        </div>
-
-        <div className="mt-8 flex flex-col items-center gap-1 text-[#F3D58D]/75 text-xs uppercase tracking-[0.2em]">
-          <span>Scroll Down</span>
-          <ChevronDown className="w-4 h-4 animate-bounce" />
+          <a
+            href={data.venue.googleMapsUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-2 rounded-full border border-[#D4AF62]/60 bg-[#3A0610]/85 px-4 py-2 text-[#F3D58D] hover:bg-[#D4AF62] hover:text-[#3A0610] transition"
+          >
+            <MapPin className="w-4 h-4 shrink-0" />
+            <span>{data.venue.name}, Bengaluru</span>
+            <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+          </a>
         </div>
       </motion.div>
     </section>
