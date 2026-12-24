@@ -1,41 +1,12 @@
-// Traditional Indian Classical Raag Yaman & Temple Chime Web Audio Synthesizer
-// Starts strictly after user interaction and provides full Play/Pause and Mute/Unmute controls.
+// Traditional Indian Classical Raag Yaman & Temple Chime Audio Engine
+// Synthesizes a rich loopable WAV track played via HTML5 <audio> for reliable instant playback on click.
 
 class IndianWeddingSoundEngine {
-  private ctx: AudioContext | null = null;
+  private audio: HTMLAudioElement | null = null;
+  private blobUrl: string | null = null;
   private isPlaying: boolean = false;
   private isMuted: boolean = false;
-  private melodyInterval: number | null = null;
-  private droneOscillators: OscillatorNode[] = [];
-  private masterGain: GainNode | null = null;
   private listeners: Set<() => void> = new Set();
-
-  // Raag Yaman scale frequencies (in Hz, based on C#4 / D4 tonic Sa)
-  // Sa, Re, Ga, Ma# (Tivra Ma), Pa, Dha, Ni, Sa'
-  private readonly raagYamanNotes = [
-    293.66, // D4 (Sa)
-    329.63, // E4 (Re)
-    369.99, // F#4 (Ga)
-    415.30, // G#4 (Tivra Ma)
-    440.00, // A4 (Pa)
-    493.88, // B4 (Dha)
-    554.37, // C#5 (Ni)
-    587.33, // D5 (Sa')
-    659.25, // E5 (Re')
-    739.99, // F#5 (Ga')
-  ];
-
-  // Auspicious melodic phrases in Raag Yaman
-  private readonly phrases = [
-    [0, 1, 2, 4, 2, 1, 0],
-    [2, 3, 4, 5, 6, 7],
-    [7, 6, 5, 4, 3, 2, 1, 0],
-    [0, 2, 4, 7, 6, 4, 2, 0],
-    [4, 5, 6, 7, 8, 7, 5, 4],
-  ];
-
-  private phraseIndex = 0;
-  private noteInPhraseIndex = 0;
 
   public subscribe(listener: () => void) {
     this.listeners.add(listener);
@@ -48,19 +19,6 @@ class IndianWeddingSoundEngine {
     this.listeners.forEach((fn) => fn());
   }
 
-  private initContext() {
-    if (!this.ctx) {
-      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      this.ctx = new AudioCtx();
-      this.masterGain = this.ctx.createGain();
-      this.masterGain.gain.value = this.isMuted ? 0 : 0.65;
-      this.masterGain.connect(this.ctx.destination);
-    }
-    if (this.ctx.state === 'suspended') {
-      void this.ctx.resume();
-    }
-  }
-
   public getState() {
     return {
       isPlaying: this.isPlaying,
@@ -68,187 +26,128 @@ class IndianWeddingSoundEngine {
     };
   }
 
-  // Play realistic paper envelope open + auspicious temple bell & santoor shimmer
-  public playEnvelopeOpenSound() {
-    try {
-      this.initContext();
-      if (!this.ctx || !this.masterGain || this.isMuted) return;
-
-      const now = this.ctx.currentTime;
-
-      // 1. Subtle paper rustle (filtered noise burst)
-      const bufferSize = this.ctx.sampleRate * 0.45;
-      const noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
-      const output = noiseBuffer.getChannelData(0);
-      for (let i = 0; i < bufferSize; i++) {
-        output[i] = Math.random() * 2 - 1;
-      }
-
-      const whiteNoise = this.ctx.createBufferSource();
-      whiteNoise.buffer = noiseBuffer;
-
-      const filter = this.ctx.createBiquadFilter();
-      filter.type = 'bandpass';
-      filter.frequency.setValueAtTime(900, now);
-      filter.Q.setValueAtTime(1.8, now);
-
-      const noiseGain = this.ctx.createGain();
-      noiseGain.gain.setValueAtTime(0.01, now);
-      noiseGain.gain.linearRampToValueAtTime(0.08, now + 0.12);
-      noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.44);
-
-      whiteNoise.connect(filter);
-      filter.connect(noiseGain);
-      noiseGain.connect(this.masterGain);
-      whiteNoise.start(now);
-
-      // 2. Auspicious Golden Temple Bell & Santoor Arpeggio
-      const chimeFreqs = [293.66, 369.99, 440.0, 554.37, 587.33, 739.99, 880.0];
-      chimeFreqs.forEach((freq, idx) => {
-        if (!this.ctx || !this.masterGain) return;
-        const startTime = now + 0.25 + idx * 0.11;
-        this.playSantoorNote(freq, startTime, 2.4, 0.18);
+  private ensureAudio(): HTMLAudioElement {
+    if (!this.audio) {
+      this.blobUrl = this.buildRaagYamanWavUrl();
+      this.audio = new Audio(this.blobUrl);
+      this.audio.loop = true;
+      this.audio.volume = 0.75;
+      this.audio.muted = this.isMuted;
+      this.audio.addEventListener('play', () => {
+        this.isPlaying = true;
+        this.notify();
       });
-    } catch {
-      // Ignore audio errors if blocked by browser policy
+      this.audio.addEventListener('pause', () => {
+        this.isPlaying = false;
+        this.notify();
+      });
     }
+    return this.audio;
   }
 
-  // Play a gentle brass temple bell chime (e.g., when lighting a Diya)
-  public playTempleBellChime() {
-    try {
-      this.initContext();
-      if (!this.ctx || !this.masterGain || this.isMuted) return;
-      const now = this.ctx.currentTime;
-      const bellFreq = 1174.66; // D6
-      this.playSantoorNote(bellFreq, now, 2.2, 0.15);
-      this.playSantoorNote(bellFreq * 1.5, now + 0.03, 1.6, 0.07);
-    } catch {
-      // Ignore
-    }
-  }
+  private buildRaagYamanWavUrl(): string {
+    const sampleRate = 22050;
+    const durationSec = 14;
+    const numSamples = sampleRate * durationSec;
+    const buffer = new ArrayBuffer(44 + numSamples * 2);
+    const view = new DataView(buffer);
 
-  private playSantoorNote(freq: number, startTime: number, duration: number, volume = 0.14) {
-    if (!this.ctx || !this.masterGain) return;
-
-    // Fundamental + warm harmonic overtone to emulate plucked Santoor/Sitar string
-    const osc1 = this.ctx.createOscillator();
-    const osc2 = this.ctx.createOscillator();
-    const noteGain = this.ctx.createGain();
-
-    osc1.type = 'triangle';
-    osc2.type = 'sine';
-
-    osc1.frequency.setValueAtTime(freq, startTime);
-    osc2.frequency.setValueAtTime(freq * 2, startTime); // Octave harmonic shimmer
-
-    noteGain.gain.setValueAtTime(0.001, startTime);
-    noteGain.gain.linearRampToValueAtTime(volume, startTime + 0.035);
-    noteGain.gain.exponentialRampToValueAtTime(0.0008, startTime + duration);
-
-    const osc2Gain = this.ctx.createGain();
-    osc2Gain.gain.value = 0.25;
-
-    osc1.connect(noteGain);
-    osc2.connect(osc2Gain);
-    osc2Gain.connect(noteGain);
-    noteGain.connect(this.masterGain);
-
-    osc1.start(startTime);
-    osc2.start(startTime);
-    osc1.stop(startTime + duration);
-    osc2.stop(startTime + duration);
-  }
-
-  private startTanpuraDrone() {
-    if (!this.ctx || !this.masterGain) return;
-    this.stopTanpuraDrone();
-
-    // Soft continuous Sa (146.83 Hz D3) and Pa (220 Hz A3) Tanpura ambient pad
-    const droneFreqs = [146.83, 220.0, 293.66];
-    droneFreqs.forEach((freq, i) => {
-      if (!this.ctx || !this.masterGain) return;
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-
-      osc.type = 'sine';
-      osc.frequency.value = freq;
-      gain.gain.value = i === 0 ? 0.1 : 0.06;
-
-      osc.connect(gain);
-      gain.connect(this.masterGain);
-      osc.start();
-      this.droneOscillators.push(osc);
-    });
-  }
-
-  private stopTanpuraDrone() {
-    this.droneOscillators.forEach((osc) => {
-      try {
-        osc.stop();
-        osc.disconnect();
-      } catch {
-        // Ignore already stopped
+    const writeString = (offset: number, str: string) => {
+      for (let i = 0; i < str.length; i++) {
+        view.setUint8(offset + i, str.charCodeAt(i));
       }
-    });
-    this.droneOscillators = [];
+    };
+
+    // WAV Header
+    writeString(0, 'RIFF');
+    view.setUint32(4, 36 + numSamples * 2, true);
+    writeString(8, 'WAVE');
+    writeString(12, 'fmt ');
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true);
+    view.setUint32(24, sampleRate, true);
+    view.setUint32(28, sampleRate * 2, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    writeString(36, 'data');
+    view.setUint32(40, numSamples * 2, true);
+
+    // Raag Yaman melody notes (Sa Re Ga Ma# Pa Dha Ni Sa')
+    const scale = [293.66, 329.63, 369.99, 415.3, 440.0, 493.88, 554.37, 587.33];
+    const melody = [0, 1, 2, 4, 2, 1, 0, 2, 3, 4, 5, 6, 7, 6, 5, 4, 2, 4, 5, 7, 6, 4, 2, 0];
+    const noteDur = durationSec / melody.length;
+
+    for (let i = 0; i < numSamples; i++) {
+      const t = i / sampleRate;
+
+      // Smooth Tanpura drone (Sa + Pa)
+      const drone =
+        0.14 * Math.sin(2 * Math.PI * 146.83 * t) +
+        0.09 * Math.sin(2 * Math.PI * 220.0 * t) +
+        0.06 * Math.sin(2 * Math.PI * 293.66 * t);
+
+      // Plucked Santoor / Sitar melody
+      const noteIdx = Math.min(melody.length - 1, Math.floor(t / noteDur));
+      const localT = t - noteIdx * noteDur;
+      const freq = scale[melody[noteIdx]];
+      const env = Math.min(1, localT / 0.025) * Math.exp(-localT * 3.2);
+      const santoor =
+        0.38 *
+        env *
+        (0.75 * Math.sin(2 * Math.PI * freq * t) +
+          0.25 * Math.sin(2 * Math.PI * freq * 2 * t));
+
+      // Gentle crossfade at loop boundaries
+      let loopFade = 1;
+      if (t < 0.08) loopFade = t / 0.08;
+      else if (t > durationSec - 0.08) loopFade = (durationSec - t) / 0.08;
+
+      const sample = Math.max(-1, Math.min(1, (drone + santoor) * loopFade));
+      view.setInt16(44 + i * 2, Math.floor(sample * 32767), true);
+    }
+
+    const blob = new Blob([buffer], { type: 'audio/wav' });
+    return URL.createObjectURL(blob);
+  }
+
+  public playEnvelopeOpenSound() {
+    this.startMusic();
+  }
+
+  public playTempleBellChime() {
+    this.startMusic();
   }
 
   public startMusic() {
     try {
-      this.initContext();
-      if (!this.ctx || !this.masterGain) return;
-
-      const beginPlayback = () => {
-        if (!this.ctx || this.isPlaying) return;
-        this.isPlaying = true;
-        this.startTanpuraDrone();
-
-        const now = this.ctx.currentTime;
-        this.playSantoorNote(293.66, now, 2.5, 0.28);
-        this.playSantoorNote(440.0, now + 0.18, 2.5, 0.24);
-
-        this.melodyInterval = window.setInterval(() => {
-          if (!this.ctx || !this.isPlaying || this.isMuted) return;
-
-          const currentPhrase = this.phrases[this.phraseIndex % this.phrases.length];
-          const noteIdx = currentPhrase[this.noteInPhraseIndex % currentPhrase.length];
-          const freq = this.raagYamanNotes[noteIdx];
-
-          const t = this.ctx.currentTime;
-          this.playSantoorNote(freq, t, 2.1, 0.26);
-
-          if (this.noteInPhraseIndex % 3 === 0 && noteIdx + 2 < this.raagYamanNotes.length) {
-            this.playSantoorNote(this.raagYamanNotes[noteIdx + 2], t + 0.35, 1.6, 0.14);
-          }
-
-          this.noteInPhraseIndex++;
-          if (this.noteInPhraseIndex >= currentPhrase.length) {
-            this.noteInPhraseIndex = 0;
-            this.phraseIndex++;
-          }
-        }, 900);
-
-        this.notify();
-      };
-
-      if (this.ctx.state === 'suspended') {
-        void this.ctx.resume().then(beginPlayback);
+      const audio = this.ensureAudio();
+      audio.muted = this.isMuted;
+      const playPromise = audio.play();
+      if (playPromise && typeof playPromise.then === 'function') {
+        playPromise
+          .then(() => {
+            this.isPlaying = true;
+            this.notify();
+          })
+          .catch(() => {
+            this.isPlaying = false;
+            this.notify();
+          });
       } else {
-        beginPlayback();
+        this.isPlaying = true;
+        this.notify();
       }
     } catch {
-      // Ignore if blocked
+      // Ignore playback errors
     }
   }
 
   public pauseMusic() {
-    this.isPlaying = false;
-    if (this.melodyInterval !== null) {
-      clearInterval(this.melodyInterval);
-      this.melodyInterval = null;
+    if (this.audio) {
+      this.audio.pause();
     }
-    this.stopTanpuraDrone();
+    this.isPlaying = false;
     this.notify();
   }
 
@@ -262,12 +161,11 @@ class IndianWeddingSoundEngine {
 
   public toggleMute() {
     this.isMuted = !this.isMuted;
-    if (this.masterGain && this.ctx) {
-      this.masterGain.gain.setValueAtTime(this.isMuted ? 0 : 0.65, this.ctx.currentTime);
+    if (this.audio) {
+      this.audio.muted = this.isMuted;
     }
     this.notify();
   }
 }
 
 export const soundEngine = new IndianWeddingSoundEngine();
-
